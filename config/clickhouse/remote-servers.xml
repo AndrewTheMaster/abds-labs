@@ -1,0 +1,82 @@
+<clickhouse>
+    <remote_servers>
+        <energosbyt>
+            <shard>
+                <internal_replication>true</internal_replication>
+                <replica>
+                    <host>energosbyt_ch1</host>
+                    <port>9000</port>
+                    <user from_env="CLICKHOUSE_USER"/>
+                    <password from_env="CLICKHOUSE_PASSWORD"/>
+                </replica>
+                <replica>
+                    <host>energosbyt_ch2</host>
+                    <port>9000</port>
+                    <user from_env="CLICKHOUSE_USER"/>
+                    <password from_env="CLICKHOUSE_PASSWORD"/>
+                </replica>
+            </shard>
+            <shard>
+                <internal_replication>true</internal_replication>
+                <replica>
+                    <host>energosbyt_ch3</host>
+                    <port>9000</port>
+                    <user from_env="CLICKHOUSE_USER"/>
+                    <password from_env="CLICKHOUSE_PASSWORD"/>
+                </replica>
+                <replica>
+                    <host>energosbyt_ch4</host>
+                    <port>9000</port>
+                    <user from_env="CLICKHOUSE_USER"/>
+                    <password from_env="CLICKHOUSE_PASSWORD"/>
+                </replica>
+            </shard>
+            <shard>
+                <internal_replication>true</internal_replication>
+                <replica>
+                    <host>energosbyt_ch5</host>
+                    <port>9000</port>
+                    <user from_env="CLICKHOUSE_USER"/>
+                    <password from_env="CLICKHOUSE_PASSWORD"/>
+                </replica>
+                <replica>
+                    <host>energosbyt_ch6</host>
+                    <port>9000</port>
+                    <user from_env="CLICKHOUSE_USER"/>
+                    <password from_env="CLICKHOUSE_PASSWORD"/>
+                </replica>
+            </shard>
+        </energosbyt>
+    </remote_servers>
+    <zookeeper>
+        <node index="1"><host>energosbyt_keeper1</host><port>9181</port></node>
+        <node index="2"><host>energosbyt_keeper2</host><port>9181</port></node>
+        <node index="3"><host>energosbyt_keeper3</host><port>9181</port></node>
+    </zookeeper>
+    <macros>
+        <shard from_env="CH_SHARD"/>
+        <replica from_env="HOSTNAME"/>
+    </macros>
+    <prometheus>
+        <endpoint>/metrics</endpoint>
+        <port>9363</port>
+        <metrics>true</metrics>
+        <events>true</events>
+        <asynchronous_metrics>true</asynchronous_metrics>
+    </prometheus>
+    <kafka>
+        <auto_offset_reset>earliest</auto_offset_reset>
+    </kafka>
+    <!-- Prometheus scrapes live metrics, so the lab does not need extra metric history tables. -->
+    <metric_log remove="1"/>
+    <asynchronous_metric_log remove="1"/>
+    <trace_log remove="1"/>
+    <total_memory_profiler_step>0</total_memory_profiler_step>
+    <logger><level>warning</level></logger>
+    <max_server_memory_usage>1050000000</max_server_memory_usage>
+    <memory_worker_dynamic_hard_limit>false</memory_worker_dynamic_hard_limit>
+    <mark_cache_size>33554432</mark_cache_size>
+    <background_schedule_pool_size>32</background_schedule_pool_size>
+    <background_buffer_flush_schedule_pool_size>8</background_buffer_flush_schedule_pool_size>
+    <background_message_broker_schedule_pool_size>8</background_message_broker_schedule_pool_size>
+</clickhouse>

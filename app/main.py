@@ -35,20 +35,6 @@ class Handler(BaseHTTPRequestHandler):
     def send_error_json(self, status, message):
         self.send_json(status, {"message": message})
 
-    def read_json(self):
-        try:
-            length = int(self.headers.get("Content-Length", "0") or "0")
-        except ValueError:
-            length = 0
-        raw = self.rfile.read(length) if length > 0 else b""
-        if not raw:
-            return None
-        try:
-            payload = json.loads(raw.decode("utf-8"))
-        except (UnicodeDecodeError, json.JSONDecodeError):
-            return None
-        return payload if isinstance(payload, dict) else None
-
     def handle_request(self, action):
         try:
             action()
@@ -61,12 +47,6 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         self.handle_request(self.get)
-
-    def do_POST(self):
-        self.handle_request(self.post)
-
-    def do_PATCH(self):
-        self.handle_request(self.patch)
 
     def route(self):
         parsed = urllib.parse.urlsplit(self.path)
@@ -98,28 +78,9 @@ class Handler(BaseHTTPRequestHandler):
         if match:
             self.send_json(200, self.server.service.get_invoices(int(match.group(1)), params))
             return
-        raise NotFound()
-
-    def post(self):
-        path, _ = self.route()
-        match = re.fullmatch(r"/realty/(\d+)/readings", path)
+        match = re.fullmatch(r"/realty/(\d+)/payments", path)
         if match:
-            self.server.service.post_reading(int(match.group(1)), self.read_json())
-            self.send_empty(201)
-            return
-        match = re.fullmatch(r"/realty/(\d+)/gauges", path)
-        if match:
-            self.server.service.post_gauge(int(match.group(1)), self.read_json())
-            self.send_empty(201)
-            return
-        raise NotFound()
-
-    def patch(self):
-        path, _ = self.route()
-        match = re.fullmatch(r"/users/(\d+)", path)
-        if match:
-            self.server.service.patch_user(int(match.group(1)), self.read_json())
-            self.send_empty(204)
+            self.send_json(200, self.server.service.get_payments(int(match.group(1)), params))
             return
         raise NotFound()
 

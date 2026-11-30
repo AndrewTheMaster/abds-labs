@@ -1,0 +1,22 @@
+@baseUrl = http://localhost:8080
+
+### Доступность: 200 с пустым телом
+GET {{baseUrl}}/ping
+
+### Актуальные показания по объекту: {"readings":[...],"count":...}
+GET {{baseUrl}}/realty/1/readings?date_from=2026-10-01&date_to=2026-10-31
+
+### Первая страница платежей: {"payments":[...],"count":...}
+GET {{baseUrl}}/realty/1/payments?limit=2&offset=0
+
+### Вторая страница платежей: count не меняется
+GET {{baseUrl}}/realty/1/payments?limit=2&offset=2
+
+### Неверная граница периода: 400
+GET {{baseUrl}}/realty/1/readings?date_from=2026-10-31&date_to=2026-10-01
+
+### Неверная пагинация: 400
+GET {{baseUrl}}/realty/1/payments?limit=-1
+
+### Объект отсутствует: 404
+GET {{baseUrl}}/realty/999999/payments

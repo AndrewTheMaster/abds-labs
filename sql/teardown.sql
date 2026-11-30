@@ -1,1 +1,1 @@
-DROP DATABASE IF EXISTS energosbyt;
+DROP DATABASE IF EXISTS energosbyt ON CLUSTER energosbyt SYNC;

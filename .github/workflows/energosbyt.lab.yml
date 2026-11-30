@@ -24,9 +24,16 @@ jobs:
         run: |
           LAB=$(.github/scripts/lab_number.sh)
           echo "lab=$LAB" >> $GITHUB_OUTPUT
-    
+
   autograder:
     needs: runtime_config
+    if: needs.runtime_config.outputs.lab != '2'
     uses: sitnikovik/abds/.github/workflows/energosbyt.lab.yml@master
     with:
       lab: ${{ needs.runtime_config.outputs.lab }}
+
+  autograder_lab2:
+    name: autograder
+    needs: runtime_config
+    if: needs.runtime_config.outputs.lab == '2'
+    uses: sitnikovik/abds/.github/workflows/reusable_energosbyt_lab2.yml@master

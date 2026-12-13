@@ -3,7 +3,7 @@
 [![labs](https://github.com/AndrewTheMaster/abds-labs/actions/workflows/energosbyt.lab.yml/badge.svg)](https://github.com/AndrewTheMaster/abds-labs/actions/workflows/energosbyt.lab.yml)
 
 Учебный сервис ЖКХ. [Правила работы с репозиторием](CONTRIBUTING.md) ·
-[Лабораторная работа №1](https://github.com/AndrewTheMaster/abds-labs/blob/ed402cd98c2f6abfcd9b143cbd94408f010d310c/README.md)
+[Сценарии лабораторной работы №1](docs/scenarios.md)
 
 ## Лабораторная работа №2
 

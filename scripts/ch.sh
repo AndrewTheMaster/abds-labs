@@ -11,5 +11,5 @@ if [[ -n "${CLICKHOUSE_PASSWORD:-}" ]]; then
   args+=(--password "$CLICKHOUSE_PASSWORD")
 fi
 
-exec docker compose --env-file .env.local exec -T clickhouse \
+exec docker compose --env-file .env.local exec -T "${CH_NODE:-energosbyt_ch1}" \
   clickhouse-client "${args[@]}" "$@"

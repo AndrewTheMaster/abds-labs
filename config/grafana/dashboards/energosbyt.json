@@ -1,0 +1,200 @@
+{
+  "uid": "energosbyt-lab2",
+  "title": "ЭнергоСбыт — кластер и поток данных",
+  "tags": [
+    "energosbyt"
+  ],
+  "schemaVersion": 39,
+  "timezone": "utc",
+  "refresh": "30s",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Состояние кластера",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "up{job=~\"clickhouse|keeper\"}",
+          "legendFormat": "{{instance}}",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Нет связи"
+                },
+                "1": {
+                  "text": "Доступен"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 2,
+      "title": "Отставание групп Kafka",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (consumergroup) (kafka_consumergroup_lag{consumergroup=~\"clickhouse_(gauges|payments)_shard[123]\"})",
+          "legendFormat": "{{consumergroup}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Потребление по месяцам, кВт·ч",
+      "type": "barchart",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawSql": "SELECT formatDateTime(toStartOfMonth(reading_date), '%Y-%m') AS month,\n       sum(toUInt64(day_kw) + night_kw) AS kwh\nFROM energosbyt.fact_meter_readings_dist\nGROUP BY month\nORDER BY month\nSETTINGS final = 1",
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Показания по шардам",
+      "type": "barchart",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawSql": "SELECT concat('Шард ', toString(_shard_num)) AS shard, count() AS readings\nFROM energosbyt.fact_meter_readings_dist\nGROUP BY _shard_num\nORDER BY _shard_num\nSETTINGS final = 1",
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Собираемость по месяцам счетов",
+      "type": "barchart",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawSql": "SELECT formatDateTime(toStartOfMonth(i.created_at), '%Y-%m') AS month,\n       sum(i.price) / 100 AS charged_rub,\n       sum(p.paid) / 100 AS paid_rub\nFROM energosbyt.fact_invoice_dist AS i\nGLOBAL LEFT JOIN\n(\n    SELECT realty_id, invoice_deadline, sum(price) AS paid\n    FROM energosbyt.fact_payments_dist\n    GROUP BY realty_id, invoice_deadline\n) AS p ON p.realty_id = i.realty_id AND p.invoice_deadline = i.deadline\nGROUP BY month\nORDER BY month",
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Топ объектов за последний месяц, кВт·ч",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawSql": "WITH\n    (SELECT toStartOfMonth(max(reading_date)) FROM energosbyt.fact_meter_readings_dist) AS last_month\nSELECT realty_id, sum(toUInt64(day_kw) + night_kw) AS kwh\nFROM energosbyt.fact_meter_readings_dist\nWHERE reading_date >= last_month AND reading_date < addMonths(last_month, 1)\nGROUP BY realty_id\nORDER BY kwh DESC, realty_id\nLIMIT 10\nSETTINGS final = 1",
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1
+        }
+      ]
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates the Energosbyt lab 1 CSV datasets in data/ using only the standard library."""
+"""Generate the Energosbyt reference data and invoices as CSV."""
 
 from __future__ import annotations
 
@@ -170,50 +170,24 @@ def generate_bindings():
         yield [new_gauge, realty_id, "2025-06-01 00:00:01", 1, 2]
 
 
-def iter_readings(monthly, months, days, stats):
-    month_index = {month: index for index, month in enumerate(months)}
-    day_month = [month_index[date(day.year, day.month, 1)] for day in days]
-    day_iso = [day.isoformat() for day in days]
+def reading_usage(realty_id, day_index):
+    day_kw = 5 + (realty_id * 13 + day_index * 7) % 45
+    night_kw = 1 + (realty_id * 5 + day_index * 3) % 18
+    yield day_kw, night_kw
+    if (realty_id * 37 + day_index * 17) % 100 < 3:
+        yield day_kw + 10 + realty_id % 7, night_kw + 3 + realty_id % 5
 
-    for realty_id in range(1, NUM_REALTY + 1):
-        user_id = realty_id
-        for di, reading_date in enumerate(days):
-            month = day_month[di]
-            gauge_id = gauge_for(realty_id, reading_date)
-            day_kw = 5 + ((realty_id * 13 + di * 7) % 45)
-            night_kw = 1 + ((realty_id * 5 + di * 3) % 18)
 
-            yield [
-                realty_id,
-                user_id,
-                1,
-                gauge_id,
-                day_iso[di],
-                day_kw,
-                night_kw,
-                day_iso[di] + " 20:00:00",
-            ]
-
-            if ((realty_id * 37 + di * 17) % 100) < 3:
-                corrected_day = day_kw + 10 + (realty_id % 7)
-                corrected_night = night_kw + 3 + (realty_id % 5)
-                correction_date = (reading_date + timedelta(days=1)).isoformat()
-                yield [
-                    realty_id,
-                    user_id,
-                    1,
-                    gauge_id,
-                    day_iso[di],
-                    corrected_day,
-                    corrected_night,
-                    correction_date + " 10:00:00",
-                ]
-                monthly[realty_id][month][0] += corrected_day
-                monthly[realty_id][month][1] += corrected_night
-                stats["corrections"] += 1
-            else:
-                monthly[realty_id][month][0] += day_kw
-                monthly[realty_id][month][1] += night_kw
+def monthly_usage(months):
+    indices = {(month.year, month.month): index for index, month in enumerate(months)}
+    monthly = [[[0, 0] for _ in months] for _ in range(NUM_REALTY + 1)]
+    for day_index, day in enumerate(date_range(READINGS_FROM, READINGS_TO)):
+        month = indices[day.year, day.month]
+        for realty_id in range(1, NUM_REALTY + 1):
+            day_kw, night_kw = list(reading_usage(realty_id, day_index))[-1]
+            monthly[realty_id][month][0] += day_kw
+            monthly[realty_id][month][1] += night_kw
+    return monthly
 
 
 def generate_invoices(monthly, months):
@@ -258,14 +232,8 @@ def main() -> None:
         "gauge_id", "realty_id", "created_at", "sign", "version",
     ], generate_bindings())
 
-    days = list(date_range(READINGS_FROM, READINGS_TO))
     months = list(month_starts(READINGS_FROM, READINGS_TO))
-    monthly = [[[0, 0] for _ in months] for _ in range(NUM_REALTY + 1)]
-    stats = {"corrections": 0}
-    readings = write_csv("fact_meter_readings", [
-        "realty_id", "user_id", "tariff_id", "gauge_id", "reading_date", "day_kw", "night_kw", "created_at",
-    ], iter_readings(monthly, months, days, stats))
-
+    monthly = monthly_usage(months)
     invoices = write_csv("fact_invoice", [
         "realty_id", "user_id", "tariff_id", "gauge_id", "day_kw", "night_kw", "price", "deadline", "created_at",
     ], generate_invoices(monthly, months))
@@ -275,7 +243,6 @@ def main() -> None:
     print(f"dim_tariffs: {tariffs}")
     print(f"dim_users: {users}")
     print(f"fact_gauge_bindings: {bindings}")
-    print(f"fact_meter_readings: {readings} physical rows, {readings - stats['corrections']} FINAL rows, {stats['corrections']} corrections")
     print(f"fact_invoice: {invoices}")
     print(f"CSV files written to {DATA_DIR}")
 
